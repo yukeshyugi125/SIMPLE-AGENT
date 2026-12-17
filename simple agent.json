@@ -1,0 +1,525 @@
+{
+  "name": "simple agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a29986a2-b811-4565-8f7b-303397876692",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "13_1nM2yYcNFwFx5H9cXQbbIPLE8IIsq9",
+          "mode": "list",
+          "cachedResultName": "company_faq.txt",
+          "cachedResultUrl": "https://drive.google.com/file/d/13_1nM2yYcNFwFx5H9cXQbbIPLE8IIsq9/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "id": "63f7dc11-2d1b-4623-965b-3c704259ff57",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        144,
+        144
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "UwzScSyDTFUIjTra",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "company_faq",
+          "mode": "list"
+        },
+        "clearStore": true
+      },
+      "id": "68ebd98c-9f8f-4a29-9cc3-db05b0b5523c",
+      "name": "Simple Vector Store",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        368,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-2"
+      },
+      "id": "d2a03e85-1d12-40ea-af4d-8e119af8fcb6",
+      "name": "Embeddings Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        304,
+        368
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "id": "c8c24514-32cc-49fd-8c32-ae68e9e19434",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "04730cd8-332a-435b-8168-77251a1d31ca",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        656,
+        -480
+      ],
+      "webhookId": "26bf80ae-0535-482a-840c-8b2d9cb08069"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a helpful customer support agent.\n1. Always call search_company_faq before answering any company policy or product question.\n2. Answer using ONLY the retrieved FAQ text. Never guess or make up policies.\n3. Escalate to a human if: (a) the answer is not in the FAQ, (b) the customer has a billing/refund issue or damaged item, or (c) the customer asks for a real person.\n4. Before calling escalate_to_human, make sure you have the customer's email address (ask for it politely if missing). Once you have it, call escalate_to_human with their email and issue summary, set \"escalate\" to true in your JSON output, and reassure them that a team member will follow up."
+        }
+      },
+      "id": "c5880bed-a43d-4938-80ee-1666674a27af",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1184,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "68bbc8c0-7a73-45e1-b089-f6e64af867a6",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "3f843791-c1cc-4521-8c80-9ae98bfe7215",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        976,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the company FAQ for shipping, returns, warranty, and billing answers.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "company_faq",
+          "mode": "list",
+          "cachedResultName": "company_faq"
+        },
+        "topK": 6
+      },
+      "id": "d6b997df-df75-4458-be93-2ff8ea7e3f9f",
+      "name": "search_company_faq",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        1728,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-2"
+      },
+      "id": "f94405d1-cbe5-4b59-b339-549e1be751cd",
+      "name": "Embeddings Google Gemini1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        -96
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "aid278064@saranathan.ac.in",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', `Short subject for the support team, e.g. Billing issue: order #1234`, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', `Customer email, their question or issue, and why it needs a human`, 'string') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f601b826-f6cd-4394-aa84-962260c658ef",
+      "name": "escalate_to_human",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        336
+      ],
+      "webhookId": "6e5fe894-b204-4c3b-8675-6631849dadd9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "z4hWJDiA9FiAzohm",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"customer_email\": \"user@example.com\",\n  \"reply\": \"Standard shipping is free on orders over $50.\",\n  \"escalate\": false,\n  \"reason\": \"Answered from FAQ\"\n}"
+      },
+      "id": "b4f86cba-56b2-4faa-a5fe-c41d4a42693d",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1376,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1M_vmmsSF2eYwGP0djmSD54QNh85Qzl0qKxO6p0Kf6V8",
+          "mode": "list",
+          "cachedResultName": "support_agent_logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M_vmmsSF2eYwGP0djmSD54QNh85Qzl0qKxO6p0Kf6V8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M_vmmsSF2eYwGP0djmSD54QNh85Qzl0qKxO6p0Kf6V8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Customer Email": "={{ $json.output.customer_email }}",
+            "Question": "={{ $('When chat message received').item.json.chatInput }}",
+            "AI Reply": "={{ $json.output.reply }}",
+            "Escalated": "={{ $json.output.escalate }}",
+            "Reason": "={{ $json.output.reason }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email",
+              "displayName": "Customer Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Question",
+              "displayName": "Question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Reply",
+              "displayName": "AI Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Escalated",
+              "displayName": "Escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "07c2c4d2-d490-4fa3-a219-58ab7ac7c41f",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1536,
+        -352
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "k551kBVnBz0z8sVI",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "reply-output",
+              "name": "output",
+              "value": "={{ $('AI Agent').item.json.output.reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "88ff6939-971f-4bad-9c70-500321e7c414",
+      "name": "Send chat reply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1840,
+        -128
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_company_faq": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "search_company_faq",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "escalate_to_human": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send chat reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fa989824-06cc-4b75-ab88-4e61b6106374",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "08f26d645b8178057c756e04dbce727ab5807c03e5b7be8d1894b2edad59524a"
+  },
+  "nodeGroups": [],
+  "id": "LRi5dq0DiagNypV5",
+  "tags": []
+}
